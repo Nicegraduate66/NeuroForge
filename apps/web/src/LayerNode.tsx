@@ -36,7 +36,10 @@ export function LayerNode({ data, selected }: NodeProps<Node<LayerNodeData>>) {
           title={p.label}
         />
       ))}
-      <div className="node-kind">{data.kind.replace(/([A-Z])/g, " $1")}</div>
+      <div className="node-kind">
+        {data.kind.replace(/([A-Z])/g, " $1")}
+        {data.groupId && <span className="group-tag" title="Part of a template group">grouped</span>}
+      </div>
       <div className="node-label">{data.label}</div>
       {data.shape && <div className="node-shape">{data.shape}</div>}
       {data.issue && <div className="node-issue" title={data.issue}>!</div>}

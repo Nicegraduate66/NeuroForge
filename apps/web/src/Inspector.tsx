@@ -19,7 +19,7 @@ const NUMERIC_HINTS: Record<string, { min: number; max: number; step: number }> 
 };
 
 export function Inspector({ forge }: { forge: Forge }) {
-  const { selected, updateParam, updateLabel, updateTraining, spec, setSelectedId } = forge;
+  const { selected, updateParam, updateLabel, updateTraining, spec, setSelectedId, deleteSelected, ungroup, ports } = forge;
 
   if (!selected) {
     return (
@@ -43,7 +43,21 @@ export function Inspector({ forge }: { forge: Forge }) {
       <div className="inspector-head">
         <span className="badge">{selected.kind}</span>
         {selected.groupId && <span className="badge group">part of {template?.title ?? "template"}</span>}
+        <div className="node-actions">
+          {selected.groupId && <button className="small" onClick={ungroup} title="Detach this node from its template group">Ungroup</button>}
+          <button className="small danger" onClick={deleteSelected} title="Delete this node and its connections">Delete</button>
+        </div>
       </div>
+      {ports && (ports.inputs.length > 0 || ports.outputs.length > 0) && (
+        <div className="port-guide">
+          <span>
+            <strong>In:</strong> {ports.inputs.map((p) => p.label).join(", ") || "none"}
+          </span>
+          <span>
+            <strong>Out:</strong> {ports.outputs.map((p) => p.label).join(", ") || "none"}
+          </span>
+        </div>
+      )}
       <label className="field">
         <span>Name</span>
         <input value={selected.label} onChange={(e) => updateLabel(selected.id, e.target.value)} />

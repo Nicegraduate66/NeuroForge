@@ -1,4 +1,4 @@
-import { Background, Controls, MiniMap, ReactFlow, ReactFlowProvider } from "@xyflow/react";
+import { Background, Controls, MiniMap, ReactFlow, ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -8,6 +8,45 @@ import { Palette } from "./Palette";
 import { useForge, type TrainEvent } from "./useForge";
 
 const nodeTypes = { layer: LayerNode };
+
+function Canvas({ forge }: { forge: ReturnType<typeof useForge> }) {
+  const { screenToFlowPosition } = useReactFlow();
+  return (
+    <ReactFlow
+      nodes={forge.nodes}
+      edges={forge.edges}
+      nodeTypes={nodeTypes}
+      onNodesChange={forge.onNodesChange}
+      onEdgesChange={forge.onEdgesChange}
+      onConnect={forge.onConnect}
+      onNodeClick={(_, node) => forge.setSelectedId(node.id)}
+      onDrop={(event) => {
+        event.preventDefault();
+        const raw = event.dataTransfer.getData("application/neuroforge");
+        if (!raw) return;
+        try {
+          const payload = JSON.parse(raw) as { type: string; kind?: string; id?: string };
+          const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+          if (payload.type === "layer" && payload.kind) forge.addLayer(payload.kind as never, position);
+          if (payload.type === "template" && payload.id) forge.addTemplate(payload.id, position);
+        } catch {
+          forge.handleEvent({ type: "log", message: "Could not read the dragged item." });
+        }
+      }}
+      onDragOver={(event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+      }}
+      onPaneClick={() => forge.setSelectedId(null)}
+      fitView
+      proOptions={{ hideAttribution: true }}
+    >
+      <Background />
+      <Controls />
+      <MiniMap />
+    </ReactFlow>
+  );
+}
 
 function AppInner() {
   const forge = useForge();
@@ -165,21 +204,7 @@ function AppInner() {
         <main className="canvas-area">
           <div className="canvas">
             <ReactFlowProvider>
-              <ReactFlow
-                nodes={forge.nodes}
-                edges={forge.edges}
-                nodeTypes={nodeTypes}
-                onNodesChange={forge.onNodesChange}
-                onEdgesChange={forge.onEdgesChange}
-                onConnect={forge.onConnect}
-                onNodeClick={(_, node) => forge.setSelectedId(node.id)}
-                fitView
-                proOptions={{ hideAttribution: true }}
-              >
-                <Background />
-                <Controls />
-                <MiniMap />
-              </ReactFlow>
+              <Canvas forge={forge} />
             </ReactFlowProvider>
           </div>
 

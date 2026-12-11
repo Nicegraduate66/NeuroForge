@@ -155,3 +155,44 @@ button.small { padding: 6px 10px; font-size: 11px; border-radius: 6px; border: 1
 }
 .tip strong { color: var(--accent); }
 .training-panel { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 10px; }
+
+.palette-search { position: relative; margin-bottom: 14px; }
+.palette-search input {
+  width: 100%; padding: 8px 28px 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel-2); color: #e2e8f0; font-size: 12px;
+}
+.palette-search button {
+  position: absolute; right: 6px; top: 4px; width: 22px; height: 22px;
+  border: 0; border-radius: 6px; background: transparent; color: #94a3b8; font-size: 16px;
+}
+.count {
+  font-size: 10px; color: #94a3b8; background: #1e293b;
+  padding: 1px 6px; border-radius: 20px; font-weight: 500;
+}
+.palette-item {
+  display: flex; align-items: center; gap: 6px; min-height: 34px;
+  font-size: 11px; line-height: 1.1;
+}
+.item-icon {
+  flex: 0 0 24px; text-align: center; font-size: 9px; font-weight: 800;
+  color: var(--accent); background: #0c2a44; border-radius: 4px; padding: 3px 2px;
+}
+.template-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.wired-badge {
+  font-size: 8px; text-transform: uppercase; letter-spacing: .06em;
+  background: #14532d; color: #86efac; padding: 2px 5px; border-radius: 10px;
+}
+.small { font-size: 11px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: #e2e8f0; }
+.small.danger { color: #fca5a5; border-color: #7f1d1d; }
+.node-actions { display: flex; gap: 5px; margin-left: auto; }
+.group-tag {
+  margin-left: 6px; font-size: 8px; text-transform: uppercase; letter-spacing: .05em;
+  color: #ddd6fe; background: #4c1d95; padding: 1px 5px; border-radius: 8px;
+}
+.port-guide {
+  display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: #cbd5e1;
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px; margin-bottom: 12px;
+}
+.port-guide strong { color: #94a3b8; }
+.muted.small { font-size: 10px; margin: -4px 0 8px; }

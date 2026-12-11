@@ -135,20 +135,20 @@ export function useForge() {
     setSpec((s) => ({ ...s, edges: [...s.edges, edge] }));
   }, [spec.edges]);
 
-  const addLayer = useCallback((kind: LayerKind) => {
+  const addLayer = useCallback((kind: LayerKind, position?: { x: number; y: number }) => {
     const count = spec.nodes.filter((n) => n.kind === kind).length;
     const node = makeNode(kind, `${kind}${count ? ` ${count + 1}` : ""}`, {
-      x: 120 + (spec.nodes.length % 4) * 180,
-      y: 380 + Math.floor(spec.nodes.length / 4) * 110,
+      x: position?.x ?? 120 + (spec.nodes.length % 4) * 180,
+      y: position?.y ?? 380 + Math.floor(spec.nodes.length / 4) * 110,
     });
     setSpec((s) => ({ ...s, nodes: [...s.nodes, node] }));
     setSelectedId(node.id);
   }, [spec.nodes]);
 
-  const addTemplate = useCallback((templateId: string) => {
-    const added = instantiateTemplate(templateId, { x: 120 + (spec.nodes.length % 3) * 200, y: 380 });
-    setSpec((s) => ({ ...s, nodes: [...s.nodes, ...added] }));
-    if (added[0]) setSelectedId(added[0].id);
+  const addTemplate = useCallback((templateId: string, position?: { x: number; y: number }) => {
+    const added = instantiateTemplate(templateId, position ?? { x: 120 + (spec.nodes.length % 3) * 200, y: 380 });
+    setSpec((s) => ({ ...s, nodes: [...s.nodes, ...added.nodes], edges: [...s.edges, ...added.edges] }));
+    if (added.nodes[0]) setSelectedId(added.nodes[0].id);
   }, [spec.nodes.length]);
 
   const updateParam = useCallback((id: string, key: string, value: ParamValue) => {
@@ -165,6 +165,28 @@ export function useForge() {
   const updateTraining = useCallback((patch: Partial<TrainingConfig>) => {
     setSpec((s) => ({ ...s, training: { ...s.training, ...patch } }));
   }, []);
+
+  const deleteSelected = useCallback(() => {
+    if (!selectedId) return;
+    setSpec((s) => ({
+      ...s,
+      nodes: s.nodes.filter((n) => n.id !== selectedId),
+      edges: s.edges.filter((e) => e.source !== selectedId && e.target !== selectedId),
+    }));
+    setSelectedId(null);
+  }, [selectedId]);
+
+  const ungroup = useCallback(() => {
+    const node = spec.nodes.find((n) => n.id === selectedId);
+    if (!node?.groupId) return;
+    const group = node.groupId;
+    setSpec((s) => ({
+      ...s,
+      nodes: s.nodes.map((n) =>
+        n.groupId === group ? { ...n, groupId: undefined, templateId: undefined } : n,
+      ),
+    }));
+  }, [spec.nodes, selectedId]);
 
   const handleEvent = useCallback((e: TrainEvent) => {
     if (e.type === "status") setStatus(e.message ?? "Training");
@@ -190,7 +212,7 @@ export function useForge() {
 
   return {
     spec, setSpec, nodes, edges, onNodesChange, onEdgesChange, onConnect,
-    addLayer, addTemplate, updateParam, updateLabel, updateTraining,
+    addLayer, addTemplate, updateParam, updateLabel, updateTraining, deleteSelected, ungroup,
     selectedId, setSelectedId, selected, ports,
     validation, menuOpen, setMenuOpen, target, setTarget, remoteUrl, setRemoteUrl,
     metrics, setMetrics, logs, setLogs, status, training, setTraining, activations, setActivations, handleEvent,

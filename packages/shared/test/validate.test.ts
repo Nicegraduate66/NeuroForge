@@ -35,9 +35,20 @@ test("dense after non-flattened data is explained", () => {
   assert.ok(result.issues.some((i) => i.message.includes("Flatten")));
 });
 
-test("transformer template expands into editable grouped nodes", () => {
-  const nodes = instantiateTemplate("transformer-block", { x: 0, y: 0 });
+test("transformer template expands into editable grouped nodes with internal edges", () => {
+  const { nodes, edges } = instantiateTemplate("transformer-block", { x: 0, y: 0 });
   assert.equal(nodes.length, 4);
   assert.equal(nodes[0].kind, "multiHeadAttention");
   assert.ok(nodes.every((n) => n.groupId && n.groupId === nodes[0].groupId));
+  assert.equal(edges.length, 3);
+  assert.ok(edges.every((e) => nodes.some((n) => n.id === e.source) && nodes.some((n) => n.id === e.target)));
+  assert.ok(edges.some((e) => e.targetPort === "b"), "residual connections target the Add & Norm branch port");
+});
+
+test("classifier head template pre-connects flatten -> dropout -> output", () => {
+  const { nodes, edges } = instantiateTemplate("classifier-head", { x: 0, y: 0 });
+  assert.equal(nodes.length, 3);
+  assert.equal(edges.length, 2);
+  assert.equal(edges[0]!.source, nodes[0]!.id);
+  assert.equal(edges[1]!.target, nodes[2]!.id);
 });

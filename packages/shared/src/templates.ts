@@ -1,5 +1,5 @@
 import { defaultParams } from "./validate.ts";
-import type { GraphSpec, LayerKind, NodeDef } from "./types.ts";
+import { PORT_DEFS, type EdgeDef, type GraphSpec, type LayerKind, type NodeDef } from "./types.ts";
 
 let counter = 0;
 export function nextId(prefix = "n"): string {
@@ -58,15 +58,60 @@ export function makeNode(kind: LayerKind, label?: string, position = { x: 0, y: 
   };
 }
 
-export function instantiateTemplate(templateId: string, position: { x: number; y: number }): NodeDef[] {
+export interface InstantiatedTemplate {
+  nodes: NodeDef[];
+  edges: EdgeDef[];
+}
+
+function edge(source: NodeDef, sourcePort: string, target: NodeDef, targetPort: string): EdgeDef {
+  return {
+    id: `e_${source.id}_${target.id}_${sourcePort}_${targetPort}_${nextId("e")}`,
+    source: source.id,
+    sourcePort,
+    target: target.id,
+    targetPort,
+  };
+}
+
+function firstInputPort(kind: LayerKind): string {
+  return PORT_DEFS[kind].inputs[0]?.id ?? "in";
+}
+
+export function instantiateTemplate(templateId: string, position: { x: number; y: number }): InstantiatedTemplate {
   const template = TEMPLATES.find((t) => t.id === templateId);
-  if (!template) return [];
+  if (!template) return { nodes: [], edges: [] };
   const groupId = nextId("group");
-  return template.layers.map((layer, i) => ({
+  const nodes = template.layers.map((layer, i) => ({
     ...makeNode(layer.kind, layer.label, { x: position.x + i * 210, y: position.y }),
     templateId,
     groupId,
   }));
+  const edges = connectTemplateNodes(templateId, nodes);
+  return { nodes, edges };
+}
+
+/** Pre-wire a template's internal nodes. Returns only edges between nodes in `nodes`. */
+export function connectTemplateNodes(templateId: string, nodes: NodeDef[]): EdgeDef[] {
+  const edges: EdgeDef[] = [];
+  const firstInput = (n: NodeDef) => firstInputPort(n.kind);
+
+  if (templateId === "transformer-block") {
+    const [attention, norm1, ff, norm2] = nodes;
+    if (attention && norm1 && ff && norm2) {
+      edges.push(edge(attention, "out", norm1, "b"));
+      edges.push(edge(norm1, "out", ff, firstInput(ff)));
+      edges.push(edge(ff, "out", norm2, "b"));
+    }
+  } else if (templateId === "encoder") {
+    for (let i = 0; i < nodes.length - 1; i += 1) {
+      edges.push(edge(nodes[i]!, "out", nodes[i + 1]!, firstInput(nodes[i + 1]!)));
+    }
+  } else if (templateId === "classifier-head") {
+    for (let i = 0; i < nodes.length - 1; i += 1) {
+      edges.push(edge(nodes[i]!, "out", nodes[i + 1]!, firstInput(nodes[i + 1]!)));
+    }
+  }
+  return edges;
 }
 
 export function blankSpec(): GraphSpec {
