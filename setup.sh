@@ -1,13 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${NEUROFORGE_REPO_URL:-https://github.com/neuroforge/neuroforge.git}"
-DEST="${NEUROFORGE_DIR:-$HOME/neuroforge}"
+REPO_URL="${NEUROFORGE_REPO_URL:-https://github.com/Nicegraduate66/NeuroForge.git}"
+USER_HOME="${NEUROFORGE_HOME:-$HOME}"
+DEST="${NEUROFORGE_DIR:-$USER_HOME/NeuroForge}"
 IMAGE="${NEUROFORGE_IMAGE:-neuroforge:local}"
 DATA_DIR="${NEUROFORGE_DATA:-$DEST/data}"
 PORT="${NEUROFORGE_PORT:-8000}"
 
 echo "==> NeuroForge setup"
+
+# Re-exec as root with our variables preserved without relying on `sudo -E`,
+# which some machines ignore. Only needed when docker is not usable as-is.
+if [[ $EUID -ne 0 ]] && ! docker info >/dev/null 2>&1; then
+  echo "==> Docker needs elevated access; re-running with sudo"
+  exec sudo env \
+    "NEUROFORGE_REPO_URL=$REPO_URL" \
+    "NEUROFORGE_DIR=$DEST" \
+    "NEUROFORGE_IMAGE=$IMAGE" \
+    "NEUROFORGE_DATA=$DATA_DIR" \
+    "NEUROFORGE_PORT=$PORT" \
+    "NEUROFORGE_HOME=$HOME" \
+    bash "$(readlink -f "$0")"
+fi
+
+# Start the daemon if it is not already running.
+if ! docker info >/dev/null 2>&1; then
+  echo "==> Starting Docker daemon"
+  (service docker start || dockerd >/var/log/neuroforge-dockerd.log 2>&1 &) || true
+  for _ in $(seq 1 30); do
+    docker info >/dev/null 2>&1 && break
+    sleep 1
+  done
+fi
 
 if [[ -d "$DEST/.git" ]]; then
   echo "==> Updating existing checkout at $DEST"

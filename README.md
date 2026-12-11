@@ -16,6 +16,17 @@ If the repo path or port should differ:
 NEUROFORGE_DIR=~/my-neuroforge NEUROFORGE_PORT=9000 ./setup.sh
 ```
 
+The image installs CPU-only PyTorch by default, so it never downloads multi-GB CUDA wheels on a machine without an NVIDIA GPU. On a CUDA host, build with GPU torch instead:
+
+```bash
+docker build -f docker/Dockerfile -t neuroforge:gpu \
+  --build-arg TORCH_VERSION=2.5.1 \
+  --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu121 \
+  .
+```
+
+`setup.sh` needs Docker. If your user is not in the `docker` group yet, it re-execs itself with `sudo` while preserving the `NEUROFORGE_*` variables; log out and back in after `usermod -aG docker $USER` to avoid the password prompt.
+
 ## What it does
 
 - **Node canvas** (React Flow) with typed connection points and drag-to-connect layers.
